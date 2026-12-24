@@ -1,0 +1,692 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f5f5, #121313);
+  --surface: light-dark(#ffffff, #1b1c1d);
+  --sunken: light-dark(#eceeee, #262829);
+  --line: light-dark(#dcdfdf, #323536);
+  --control-line: light-dark(#868d8f, #737b7e);
+  --ink: light-dark(#17191a, #eceeee);
+  --ink-2: light-dark(#5b6264, #a0a7a9);
+  --primary: light-dark(#17191a, #eceeee);
+  --on-primary: light-dark(#ffffff, #17191a);
+  --danger: light-dark(#b72b2c, #f08485);
+  --warning-surface: light-dark(#fdf1d3, #3a2f12);
+  --warning-ink: light-dark(#6b4a00, #f5d483);
+  --focus: light-dark(#1b64be, #6aabf1);
+  --radius: 8px;
+  font: 14px/1.45 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+}
+
+/* Every element with a job color inherits the step that suits the current theme. */
+[style*='--job-light'] {
+  --job: light-dark(var(--job-light), var(--job-dark));
+  --job-tint: color-mix(in oklab, var(--job) 14%, var(--surface));
+  --job-track: color-mix(in oklab, var(--job) 22%, var(--surface));
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+h1 {
+  font-size: 18px;
+}
+
+h2 {
+  font-size: 15px;
+}
+
+h3 {
+  font-size: 13px;
+}
+
+ul {
+  list-style: none;
+}
+
+.secondary,
+.hint,
+.empty {
+  color: var(--ink-2);
+}
+
+.hint,
+.block {
+  display: block;
+  font-size: 12px;
+}
+
+.push {
+  margin-inline-end: auto;
+}
+
+.icon-button.push {
+  margin-inline: auto 0;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.clock,
+.times,
+.big-clock {
+  font-variant-numeric: tabular-nums;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--job);
+}
+
+/* Controls */
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--sunken);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+button.primary,
+button.primary:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+button.primary:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+button.quiet {
+  padding-inline: 6px;
+  border-color: transparent;
+  background: none;
+  color: var(--ink-2);
+}
+
+button.quiet:hover {
+  color: var(--ink);
+}
+
+button.danger {
+  color: var(--danger);
+}
+
+button.danger.solid {
+  border-color: transparent;
+  background: light-dark(#b72b2c, #c23c3d);
+  color: #fff;
+}
+
+.icon-button {
+  width: 32px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--ink-2);
+}
+
+input:not([type='checkbox'], [type='radio']),
+select {
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--control-line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+form {
+  display: grid;
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.field-label {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+label .field-label {
+  margin-bottom: 0;
+}
+
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+}
+
+.duration {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.duration input:not([type='checkbox']) {
+  width: 60px;
+}
+
+.check {
+  display: flex;
+  gap: 8px;
+}
+
+.link-fields {
+  display: grid;
+  grid-template-columns: 3fr 2fr auto;
+  gap: 6px;
+}
+
+.link-fields + button,
+.field > button {
+  justify-self: start;
+}
+
+.swatches {
+  display: flex;
+  gap: 10px;
+}
+
+.swatches input {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--job);
+  cursor: pointer;
+}
+
+.swatches input:checked {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.swatches input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.weekdays label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.error {
+  color: var(--danger);
+}
+
+/* Layout */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 14px 24px;
+}
+
+.day-total {
+  margin-inline: 4px auto;
+}
+
+.layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+main {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 24px 80px;
+  overflow-y: auto;
+}
+
+.welcome {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  max-width: 52ch;
+  margin: 12vh auto 0;
+}
+
+.welcome h2 {
+  font-size: 24px;
+}
+
+/* Jobs */
+
+.job-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.job-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 14px 16px;
+  text-align: start;
+  white-space: normal;
+}
+
+.job-name,
+.group-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.job-today {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+/* Tasks */
+
+.task-groups {
+  display: grid;
+  gap: 24px;
+}
+
+.group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.empty {
+  padding: 6px 0;
+}
+
+.tasks {
+  display: grid;
+  gap: 2px;
+}
+
+.subtasks {
+  margin: 2px 0 6px 28px;
+}
+
+.task-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 6px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.task-row:hover,
+.task-row.selected {
+  border-color: var(--control-line);
+}
+
+.task-row.running {
+  background: var(--job-tint);
+}
+
+.task-row .toggle,
+.toggle-space {
+  width: 24px;
+  flex: none;
+}
+
+.task-row .toggle {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+}
+
+.toggle.open .icon {
+  rotate: 90deg;
+}
+
+.task-row .task-name {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.task-row.done .task-name {
+  color: var(--ink-2);
+  text-decoration: line-through;
+}
+
+.task-row.running .task-name {
+  font-weight: 600;
+}
+
+.badge {
+  display: inline-flex;
+  color: var(--ink-2);
+}
+
+a.badge {
+  padding: 4px;
+  border-radius: 4px;
+}
+
+a.badge:hover {
+  color: var(--ink);
+}
+
+.times {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.times .today {
+  display: inline-block;
+  min-width: 92px;
+}
+
+.over {
+  color: var(--danger);
+}
+
+.timer-button {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  padding: 0;
+  border-color: var(--line);
+  border-radius: 50%;
+}
+
+.timer-button.running,
+.timer-button.running:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.timer-button.large {
+  width: auto;
+  padding-inline: 14px 18px;
+  border-radius: 17px;
+}
+
+/* Side panel */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 400px;
+  flex: none;
+  padding: 16px 20px 80px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-width: 1px 0 0 1px;
+  border-start-start-radius: 12px;
+  background: var(--surface);
+}
+
+.panel > * {
+  flex: none;
+}
+
+.panel > button {
+  align-self: start;
+}
+
+.panel-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panel-header h2 {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.panel-timer {
+  display: grid;
+}
+
+.big-clock {
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.panel-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.panel-section {
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.panel-section > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel .toggle-space,
+.panel .times .today {
+  display: none;
+}
+
+.quick-add {
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.sessions {
+  display: grid;
+  gap: 6px;
+}
+
+.session {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+}
+
+.session.running {
+  font-weight: 600;
+}
+
+.session .clock {
+  margin-inline-end: 4px;
+}
+
+.session-form {
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--sunken);
+}
+
+@media (max-width: 900px) {
+  .panel {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(400px, 100%);
+    box-shadow: 0 0 40px rgb(0 0 0 / 0.25);
+  }
+
+  .times .today {
+    display: none;
+  }
+}
+
+/* Overlays */
+
+dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+dialog[open] {
+  display: grid;
+  gap: 16px;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+dialog h2 {
+  font-size: 18px;
+}
+
+.toast {
+  position: fixed;
+  inset: auto auto 20px 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
+}
+
+.toast button {
+  border-color: transparent;
+  background: none;
+  color: inherit;
+}
+
+.toast button:not(.icon-button) {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.toast button:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--on-primary) 15%, transparent);
+}

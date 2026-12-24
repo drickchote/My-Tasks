@@ -1,20 +1,60 @@
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, dialog } from 'electron'
+import { startOfDay } from '../core/time'
+import { openDatabase } from './database'
+import { serveApi } from './ipc'
+import { Service } from './service'
+import { createWindow } from './window'
 
-function createWindow(): void {
-  const window = new BrowserWindow({
-    width: 1100,
-    height: 780,
-    webPreferences: {
-      preload: join(import.meta.dirname, '../preload/index.cjs'),
-      sandbox: true,
-      contextIsolation: true
-    }
-  })
-  const devUrl = process.env.ELECTRON_RENDERER_URL
-  if (devUrl) void window.loadURL(devUrl)
-  else void window.loadFile(join(import.meta.dirname, '../renderer/index.html'))
+let window: BrowserWindow | null = null
+
+function showWindow(): void {
+  if (window === null) {
+    window = createWindow()
+    window.on('closed', () => (window = null))
+  }
+  if (window.isMinimized()) window.restore()
+  window.show()
+  window.focus()
 }
 
-void app.whenReady().then(createWindow)
-app.on('window-all-closed', () => app.quit())
+function notifyWindow(): void {
+  window?.webContents.send('changed')
+}
+
+function start(): void {
+  mkdirSync(app.getPath('userData'), { recursive: true })
+  const db = openDatabase(join(app.getPath('userData'), 'my-tasks.db'))
+  const service = new Service(db, notifyWindow)
+  serveApi(service, (sender) => sender === window?.webContents)
+  app.on('will-quit', () => db.close())
+
+  // The data on screen depends on the current day and week.
+  let today = startOfDay(Date.now())
+  setInterval(() => {
+    if (startOfDay(Date.now()) === today) return
+    today = startOfDay(Date.now())
+    notifyWindow()
+  }, 15_000)
+
+  showWindow()
+}
+
+// Lets tests and experiments run without touching the real data.
+if (process.env.MYTASKS_DATA_DIR) app.setPath('userData', process.env.MYTASKS_DATA_DIR)
+
+if (app.requestSingleInstanceLock()) {
+  app.on('second-instance', showWindow)
+  app.on('window-all-closed', () => app.quit())
+  app
+    .whenReady()
+    .then(start)
+    .catch((error: unknown) => {
+      console.error(error)
+      dialog.showErrorBox("My Tasks can't start", error instanceof Error ? error.message : String(error))
+      app.exit(1)
+    })
+} else {
+  app.quit()
+}

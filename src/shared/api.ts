@@ -73,3 +73,33 @@ export type ApiResponse = { ok: true; value: unknown } | { ok: false; error: str
 export type AsyncApi = {
   [K in keyof Api]: (...args: Parameters<Api[K]>) => Promise<ReturnType<Api[K]>>
 }
+
+const METHODS: Record<keyof Api, true> = {
+  getSnapshot: true,
+  startTask: true,
+  pauseTask: true,
+  completeTask: true,
+  undoCompletion: true,
+  resumeAfterBreak: true,
+  dismissResume: true,
+  saveJob: true,
+  deleteJob: true,
+  saveTask: true,
+  deleteTask: true,
+  moveTask: true,
+  listEntries: true,
+  entriesBetween: true,
+  saveEntry: true,
+  deleteEntry: true
+}
+
+/** The only methods the interface may call. */
+export function isApiMethod(method: string): method is keyof Api {
+  return Object.hasOwn(METHODS, method)
+}
+
+/** What the preload script exposes to the interface as `window.bridge`. */
+export interface Bridge {
+  call(method: string, args: unknown[]): Promise<ApiResponse>
+  onChange(listener: () => void): () => void
+}
