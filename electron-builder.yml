@@ -1,0 +1,14 @@
+appId: io.github.drickchote.MyTasks
+files:
+  - out
+  - resources
+  - package.json
+linux:
+  # The .deb installs what GNOME needs for global shortcuts (a .desktop file that matches
+  # desktopName in package.json) and what Ubuntu needs for the sandbox (an AppArmor profile).
+  target: deb
+  category: Office
+  maintainer: drickchote <drickchote@users.noreply.github.com>
+  executableName: my-tasks
+  syncDesktopName: true
+  icon: build/icon.png
