@@ -4,6 +4,7 @@ import { app, BrowserWindow, dialog } from 'electron'
 import { startOfDay } from '../core/time'
 import { openDatabase } from './database'
 import { serveApi } from './ipc'
+import { breakReminder } from './reminders'
 import { Service } from './service'
 import { createWindow } from './window'
 
@@ -32,11 +33,13 @@ function start(): void {
 
   // The data on screen depends on the current day and week.
   let today = startOfDay(Date.now())
+  const remindBreak = breakReminder(service, showWindow)
   setInterval(() => {
+    remindBreak()
     if (startOfDay(Date.now()) === today) return
     today = startOfDay(Date.now())
     notifyWindow()
-  }, 15_000)
+  }, 5_000)
 
   showWindow()
 }
@@ -52,7 +55,10 @@ if (app.requestSingleInstanceLock()) {
     .then(start)
     .catch((error: unknown) => {
       console.error(error)
-      dialog.showErrorBox("My Tasks can't start", error instanceof Error ? error.message : String(error))
+      dialog.showErrorBox(
+        "My Tasks can't start",
+        error instanceof Error ? error.message : String(error)
+      )
       app.exit(1)
     })
 } else {

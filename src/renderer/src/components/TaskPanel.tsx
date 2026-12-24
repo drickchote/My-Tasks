@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { goalProgress } from '../../../core/goals'
 import { formatClock, formatDuration, MINUTE } from '../../../core/time'
 import { sortTasks, subtasksOf } from '../../../core/timer'
 import { entriesOf, todayMs, totalMs } from '../../../core/totals'
@@ -7,6 +8,7 @@ import type { TaskInput } from '../../../shared/api'
 import { api } from '../api'
 import { jobStyle } from '../colors'
 import { useApp } from '../context'
+import { GoalProgressView } from './GoalMeter'
 import { Icon } from './Icon'
 import { SessionList } from './SessionList'
 import { TaskForm, toInput } from './TaskForm'
@@ -102,10 +104,7 @@ function TaskDetails({ task }: { task: Task }) {
           {!done && <TimerButton task={task} large />}
           {task.type === 'work' &&
             (done ? (
-              <button
-                type="button"
-                onClick={() => void attempt(() => api.undoCompletion(task.id))}
-              >
+              <button type="button" onClick={() => void attempt(() => api.undoCompletion(task.id))}>
                 Reopen
               </button>
             ) : (
@@ -137,6 +136,19 @@ function TaskDetails({ task }: { task: Task }) {
           )}
         </div>
       </div>
+      {job && (task.dailyGoalMin !== null || task.weeklyGoalMin !== null) && (
+        <section className="panel-section">
+          <h3>Goals</h3>
+          <GoalProgressView
+            progress={goalProgress(
+              task,
+              job.weekdays,
+              entriesOf(task, snapshot.tasks, snapshot.entries),
+              now
+            )}
+          />
+        </section>
+      )}
       {task.type === 'work' && parent === undefined && <Subtasks task={task} />}
       <SessionList task={task} />
       <section className="panel-section">
@@ -178,9 +190,9 @@ function Subtasks({ task }: { task: Task }) {
   function add(event: FormEvent): void {
     event.preventDefault()
     if (name.trim() === '') return
-    void attempt(() =>
-      api.saveTask({ ...EMPTY, jobId: task.jobId, parentId: task.id, name })
-    ).then((ok) => ok && setName(''))
+    void attempt(() => api.saveTask({ ...EMPTY, jobId: task.jobId, parentId: task.id, name })).then(
+      (ok) => ok && setName('')
+    )
   }
 
   if (task.completedAt !== null && subtasks.length === 0) return null

@@ -145,8 +145,7 @@ export function sortTasks(tasks: Task[]): Task[] {
  * before the first one.
  */
 export function resumableTasks(tasks: Task[], entries: TimeEntry[]): number[] {
-  const isBreak = (e: TimeEntry): boolean =>
-    tasks.find((t) => t.id === e.taskId)?.type === 'break'
+  const isBreak = (e: TimeEntry): boolean => tasks.find((t) => t.id === e.taskId)?.type === 'break'
   const latest = entries.reduce<TimeEntry | null>(
     (a, b) => (a === null || b.startedAt > a.startedAt ? b : a),
     null

@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
-import type { Goals } from '../../../core/types'
+import { goalGapMin } from '../../../core/goals'
+import { formatDuration, MINUTE } from '../../../core/time'
+import type { Goals, Weekday } from '../../../core/types'
+import { Icon } from './Icon'
 
 interface FieldProps {
   label: string
@@ -56,19 +59,42 @@ export function DurationField({ label, hint, value, onChange }: DurationFieldPro
   )
 }
 
-export function GoalFields({ value, onChange }: { value: Goals; onChange: (goals: Goals) => void }) {
+interface GoalFieldsProps {
+  value: Goals
+  weekdays: Weekday[]
+  onChange: (goals: Goals) => void
+}
+
+export function GoalFields({ value, weekdays, onChange }: GoalFieldsProps) {
+  // An empty goal and a goal of zero are the same.
+  const goals = {
+    dailyGoalMin: value.dailyGoalMin || null,
+    weeklyGoalMin: value.weeklyGoalMin || null
+  }
+  const gap = goalGapMin(goals, weekdays)
+  const difference = formatDuration(Math.abs(gap) * MINUTE)
   return (
-    <div className="field-row">
-      <DurationField
-        label="Daily goal"
-        value={value.dailyGoalMin}
-        onChange={(dailyGoalMin) => onChange({ ...value, dailyGoalMin })}
-      />
-      <DurationField
-        label="Weekly goal"
-        value={value.weeklyGoalMin}
-        onChange={(weeklyGoalMin) => onChange({ ...value, weeklyGoalMin })}
-      />
-    </div>
+    <>
+      <div className="field-row">
+        <DurationField
+          label="Daily goal"
+          value={value.dailyGoalMin}
+          onChange={(dailyGoalMin) => onChange({ ...value, dailyGoalMin })}
+        />
+        <DurationField
+          label="Weekly goal"
+          value={value.weeklyGoalMin}
+          onChange={(weeklyGoalMin) => onChange({ ...value, weeklyGoalMin })}
+        />
+      </div>
+      {gap !== 0 && (
+        <p className="goal-note warning" role="status">
+          <Icon name="warning" />
+          {gap > 0
+            ? `The daily goals leave ${difference} of the weekly goal uncovered.`
+            : `The daily goals add up to ${difference} more than the weekly goal.`}
+        </p>
+      )}
+    </>
   )
 }

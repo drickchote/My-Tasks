@@ -4,10 +4,12 @@ import { todayMs } from '../../core/totals'
 import type { Job } from '../../core/types'
 import type { Snapshot } from '../../shared/api'
 import { api, errorMessage } from './api'
+import { BreakBar } from './components/BreakBar'
 import { ConfirmDialog } from './components/Dialog'
 import { Icon } from './components/Icon'
 import { JobCards } from './components/JobCards'
 import { JobDialog } from './components/JobDialog'
+import { Report } from './components/Report'
 import { TaskList } from './components/TaskList'
 import { TaskPanel } from './components/TaskPanel'
 import { AppContext, useNow, type Confirmation, type Panel } from './context'
@@ -24,6 +26,7 @@ export function App() {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const [editedJob, setEditedJob] = useState<Job | 'new' | null>(null)
+  const [view, setView] = useState<'today' | 'report'>('today')
   const now = useNow()
 
   const attempt = useCallback(async (action: () => Promise<unknown>) => {
@@ -94,6 +97,27 @@ export function App() {
       <header className="app-header">
         <h1>{new Intl.DateTimeFormat(undefined, { dateStyle: 'full' }).format(now)}</h1>
         <DayTotal snapshot={context.snapshot} now={now} />
+        {context.snapshot.jobs.length > 0 && (
+          <nav className="views">
+            <button
+              type="button"
+              aria-current={view === 'today' ? 'page' : undefined}
+              onClick={() => setView('today')}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              aria-current={view === 'report' ? 'page' : undefined}
+              onClick={() => {
+                setPanel(null)
+                setView('report')
+              }}
+            >
+              Report
+            </button>
+          </nav>
+        )}
         <button type="button" onClick={() => setEditedJob('new')}>
           <Icon name="plus" /> New job
         </button>
@@ -101,7 +125,10 @@ export function App() {
           <button
             type="button"
             className="primary"
-            onClick={() => setPanel({ kind: 'new-task', jobId: null })}
+            onClick={() => {
+              setView('today')
+              setPanel({ kind: 'new-task', jobId: null })
+            }}
           >
             <Icon name="plus" /> New task
           </button>
@@ -120,8 +147,11 @@ export function App() {
                 Create a job
               </button>
             </div>
+          ) : view === 'report' ? (
+            <Report />
           ) : (
             <>
+              <BreakBar />
               <JobCards onEdit={setEditedJob} />
               <TaskList />
             </>
@@ -130,13 +160,19 @@ export function App() {
         <TaskPanel />
       </div>
       {editedJob !== null && (
-        <JobDialog job={editedJob === 'new' ? null : editedJob} onClose={() => setEditedJob(null)} />
+        <JobDialog
+          job={editedJob === 'new' ? null : editedJob}
+          onClose={() => setEditedJob(null)}
+        />
       )}
       {confirmation && (
         <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
       )}
       {toast && (
-        <div className={`toast ${toast.isError ? 'is-error' : ''}`} role={toast.isError ? 'alert' : 'status'}>
+        <div
+          className={`toast ${toast.isError ? 'is-error' : ''}`}
+          role={toast.isError ? 'alert' : 'status'}
+        >
           {toast.text}
           {toast.undo && (
             <button

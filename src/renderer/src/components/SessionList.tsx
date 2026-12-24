@@ -177,7 +177,12 @@ function SessionForm({ taskId, entry, onClose }: SessionFormProps) {
         />
       </Field>
       <Field label="End" hint={running ? 'Leave empty to keep the timer running.' : undefined}>
-        <input type="datetime-local" step="1" value={end} onChange={(e) => setEnd(e.target.value)} />
+        <input
+          type="datetime-local"
+          step="1"
+          value={end}
+          onChange={(e) => setEnd(e.target.value)}
+        />
       </Field>
       {error && (
         <p className="error" role="alert">

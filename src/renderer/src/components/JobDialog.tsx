@@ -109,7 +109,11 @@ export function JobDialog({ job, onClose }: { job: Job | null; onClose: () => vo
             ))}
           </span>
         </fieldset>
-        <GoalFields value={draft} onChange={(goals) => setDraft({ ...draft, ...goals })} />
+        <GoalFields
+          value={draft}
+          weekdays={draft.weekdays}
+          onChange={(goals) => setDraft({ ...draft, ...goals })}
+        />
         {error && (
           <p className="error" role="alert">
             {error}

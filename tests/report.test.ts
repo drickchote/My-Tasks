@@ -35,7 +35,9 @@ describe('rule 6: midnight', () => {
 
   it('splits between weeks', () => {
     const sunday = [entry(1, 1, at(20, 23), at(21, 2))]
-    expect(weekReport([job()], [task(1)], sunday, at(21), at(23)).jobs[0].week.actualMs).toBe(2 * HOUR)
+    expect(weekReport([job()], [task(1)], sunday, at(21), at(23)).jobs[0].week.actualMs).toBe(
+      2 * HOUR
+    )
     expect(weekReport([job()], [task(1)], sunday, at(14), at(23)).jobs[0].week.actualMs).toBe(HOUR)
   })
 })

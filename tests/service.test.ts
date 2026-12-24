@@ -205,7 +205,12 @@ describe('jobs and tasks', () => {
   })
 
   it('normalizes links and refuses unsafe ones', () => {
-    add({ links: [{ url: 'example.com/a', title: ' Spec ' }, { url: '  ', title: '' }] })
+    add({
+      links: [
+        { url: 'example.com/a', title: ' Spec ' },
+        { url: '  ', title: '' }
+      ]
+    })
     expect(service.getSnapshot().links).toMatchObject([
       { url: 'https://example.com/a', title: 'Spec' }
     ])

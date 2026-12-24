@@ -4,7 +4,8 @@ import { isApiMethod, type Api, type ApiResponse } from '../shared/api'
 
 export function serveApi(api: Api, isTrusted: (sender: WebContents) => boolean): void {
   ipcMain.handle('api', async (event, method: string, args: unknown[]): Promise<ApiResponse> => {
-    if (!isTrusted(event.sender) || !isApiMethod(method)) return { ok: false, error: 'Not allowed.' }
+    if (!isTrusted(event.sender) || !isApiMethod(method))
+      return { ok: false, error: 'Not allowed.' }
     try {
       const run = api[method] as (...args: unknown[]) => unknown
       return { ok: true, value: await run.apply(api, args) }

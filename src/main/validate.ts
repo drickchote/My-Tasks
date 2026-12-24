@@ -35,7 +35,13 @@ export function validJob(input: JobInput): JobInput {
   const weekdays = ([1, 2, 3, 4, 5, 6, 7] as Weekday[]).filter((d) => input.weekdays.includes(d))
   if (weekdays.length === 0) throw new RuleError('Choose at least one workday.')
   if (!/^#[\da-f]{6}$/i.test(input.color)) throw new RuleError('Choose a color for the job.')
-  return { id: input.id, name: name(input.name, 'job'), color: input.color, weekdays, ...goals(input) }
+  return {
+    id: input.id,
+    name: name(input.name, 'job'),
+    color: input.color,
+    weekdays,
+    ...goals(input)
+  }
 }
 
 export function validTask(input: TaskInput): TaskInput {

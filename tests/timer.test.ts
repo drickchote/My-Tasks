@@ -80,7 +80,11 @@ describe('rule 2: subtasks', () => {
   })
 
   it("ignores the subtask's own simultaneous flag", () => {
-    const own = [task(1), task(2, { parentId: 1, simultaneous: true }), task(4, { simultaneous: true })]
+    const own = [
+      task(1),
+      task(2, { parentId: 1, simultaneous: true }),
+      task(4, { simultaneous: true })
+    ]
     expect(startTask(own, [entry(10, 4, 0)], 2, NOW).end).toEqual([ended(10, 'switched')])
   })
 })

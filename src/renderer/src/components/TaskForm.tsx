@@ -73,7 +73,13 @@ export function TaskForm({ initial, onSaved, onCancel }: TaskFormProps) {
         value={draft.expectedMinutes}
         onChange={(expectedMinutes) => set({ expectedMinutes })}
       />
-      {!isBreak && <GoalFields value={draft} onChange={set} />}
+      {!isBreak && (
+        <GoalFields
+          value={draft}
+          weekdays={snapshot.jobs.find((j) => j.id === draft.jobId)?.weekdays ?? []}
+          onChange={set}
+        />
+      )}
       {!isBreak && !isSubtask && (
         <label className="check">
           <input

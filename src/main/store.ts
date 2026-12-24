@@ -46,13 +46,7 @@ export class Store {
   }
 
   saveJob(job: Omit<Job, 'id'> & { id: number | null }): number {
-    const values = [
-      job.name,
-      job.color,
-      job.dailyGoalMin,
-      job.weeklyGoalMin,
-      job.weekdays.join('')
-    ]
+    const values = [job.name, job.color, job.dailyGoalMin, job.weeklyGoalMin, job.weekdays.join('')]
     if (job.id === null) {
       const sql = `INSERT INTO jobs (name, color, daily_goal_min, weekly_goal_min, weekdays)
         VALUES (?, ?, ?, ?, ?)`
@@ -202,7 +196,9 @@ export class Store {
   /** Sessions that would end up with no duration are removed. */
   applyTransition({ end, start }: Transition): void {
     const remove = this.db.prepare('DELETE FROM time_entries WHERE id = ? AND started_at >= ?')
-    const close = this.db.prepare('UPDATE time_entries SET ended_at = ?, end_reason = ? WHERE id = ?')
+    const close = this.db.prepare(
+      'UPDATE time_entries SET ended_at = ?, end_reason = ? WHERE id = ?'
+    )
     for (const { entryId, endedAt, reason } of end) {
       if (remove.run(entryId, endedAt).changes === 0) close.run(endedAt, reason, entryId)
     }

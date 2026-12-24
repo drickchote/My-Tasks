@@ -43,8 +43,7 @@ export interface EntryInput {
 }
 
 export type CompleteResult =
-  | { status: 'done' }
-  | { status: 'needs-confirmation'; openSubtasks: string[] }
+  { status: 'done' } | { status: 'needs-confirmation'; openSubtasks: string[] }
 
 export interface Api {
   getSnapshot(): Snapshot

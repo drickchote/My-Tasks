@@ -10,15 +10,8 @@ import {
   startTask,
   undoCompletion
 } from '../core/timer'
-import { RuleError, type TimeEntry } from '../core/types'
-import type {
-  Api,
-  CompleteResult,
-  EntryInput,
-  JobInput,
-  Snapshot,
-  TaskInput
-} from '../shared/api'
+import { RuleError, type Task, type TimeEntry } from '../core/types'
+import type { Api, CompleteResult, EntryInput, JobInput, Snapshot, TaskInput } from '../shared/api'
 import { transaction } from './database'
 import { Store } from './store'
 import { validJob, validTask } from './validate'
@@ -83,9 +76,7 @@ export class Service implements Api {
   }
 
   undoCompletion(taskId: number): void {
-    this.change(() =>
-      this.store.setCompleted(undoCompletion(this.store.tasks(), taskId), null)
-    )
+    this.change(() => this.store.setCompleted(undoCompletion(this.store.tasks(), taskId), null))
   }
 
   resumeAfterBreak(): void {
@@ -132,9 +123,8 @@ export class Service implements Api {
       } else {
         const existing = findTask(tasks, givenId)
         // The type and the place in the hierarchy are set for good when the task is created.
-        const jobId = existing.type === 'break' || existing.parentId !== null
-          ? existing.jobId
-          : fields.jobId
+        const jobId =
+          existing.type === 'break' || existing.parentId !== null ? existing.jobId : fields.jobId
         if (existing.type === 'work') this.findJob(jobId)
         this.store.updateTask({
           ...existing,
@@ -237,10 +227,17 @@ export class Service implements Api {
     this.change(() => this.store.deleteEntry(entryId))
   }
 
+  currentBreak(): { task: Task; entry: TimeEntry } | null {
+    const tasks = this.store.tasks()
+    for (const entry of this.store.openEntries()) {
+      const task = findTask(tasks, entry.taskId)
+      if (task.type === 'break') return { task, entry }
+    }
+    return null
+  }
+
   private start(taskId: number, now: number): void {
-    this.store.applyTransition(
-      startTask(this.store.tasks(), this.store.openEntries(), taskId, now)
-    )
+    this.store.applyTransition(startTask(this.store.tasks(), this.store.openEntries(), taskId, now))
   }
 
   private resumable(now: number): number[] {

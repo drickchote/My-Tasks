@@ -66,8 +66,18 @@ export function weekReport(
     days,
     jobs: rows,
     totals: {
-      days: days.map((day, i) => total(rows.map((r) => r.days[i]), day, addDays(day, 1))),
-      week: total(rows.map((r) => r.week), monday, weekEnd)
+      days: days.map((day, i) =>
+        total(
+          rows.map((r) => r.days[i]),
+          day,
+          addDays(day, 1)
+        )
+      ),
+      week: total(
+        rows.map((r) => r.week),
+        monday,
+        weekEnd
+      )
     },
     breaks: {
       days: days.map((day) => sumMs(breaks, day, addDays(day, 1), now)),

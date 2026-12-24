@@ -44,7 +44,10 @@ export const test = base.extend<{ app: App }>({
 export { expect } from '@playwright/test'
 
 export async function createJob(page: Page, name: string, color?: string): Promise<void> {
-  await page.getByRole('button', { name: /^(New job|Create a job)$/ }).first().click()
+  await page
+    .getByRole('button', { name: /^(New job|Create a job)$/ })
+    .first()
+    .click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Name').fill(name)
   if (color) await dialog.getByRole('radio', { name: color }).check()

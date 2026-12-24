@@ -3,9 +3,7 @@ import type { Snapshot } from '../../shared/api'
 
 /** What the side panel shows. */
 export type Panel =
-  | { kind: 'task'; id: number }
-  | { kind: 'new-task'; jobId: number | null }
-  | { kind: 'new-break' }
+  { kind: 'task'; id: number } | { kind: 'new-task'; jobId: number | null } | { kind: 'new-break' }
 
 export interface Confirmation {
   title: string
