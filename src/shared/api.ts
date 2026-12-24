@@ -1,0 +1,75 @@
+import type { Job, Task, TaskLink, TaskType, TimeEntry } from '../core/types'
+
+/** Everything the main screen needs. Sent again after every change. */
+export interface Snapshot {
+  jobs: Job[]
+  tasks: Task[]
+  links: TaskLink[]
+  /** Entries that touch the current week, plus any that are still running. */
+  entries: TimeEntry[]
+  /** Finished time of each task since it was created, by task id. Subtasks are not included. */
+  closedMs: Record<number, number>
+  /** Tasks interrupted by the latest break that can still be resumed. */
+  resumable: number[]
+}
+
+/** A null id creates a new record. */
+export type JobInput = Omit<Job, 'id'> & { id: number | null }
+
+export interface LinkInput {
+  url: string
+  title: string
+}
+
+export interface TaskInput {
+  id: number | null
+  type: TaskType
+  jobId: number | null
+  parentId: number | null
+  name: string
+  expectedMinutes: number | null
+  dailyGoalMin: number | null
+  weeklyGoalMin: number | null
+  simultaneous: boolean
+  links: LinkInput[]
+}
+
+export interface EntryInput {
+  id: number | null
+  taskId: number
+  startedAt: number
+  /** Null keeps a running session running. */
+  endedAt: number | null
+}
+
+export type CompleteResult =
+  | { status: 'done' }
+  | { status: 'needs-confirmation'; openSubtasks: string[] }
+
+export interface Api {
+  getSnapshot(): Snapshot
+  startTask(taskId: number): void
+  pauseTask(taskId: number): void
+  completeTask(taskId: number, confirmed?: boolean): CompleteResult
+  undoCompletion(taskId: number): void
+  resumeAfterBreak(): void
+  dismissResume(): void
+  saveJob(input: JobInput): number
+  deleteJob(jobId: number): void
+  saveTask(input: TaskInput): number
+  deleteTask(taskId: number): void
+  moveTask(taskId: number, direction: 'up' | 'down'): void
+  /** Sessions of a task and its subtasks, latest first. */
+  listEntries(taskId: number): TimeEntry[]
+  /** Sessions that touch the interval [from, to). */
+  entriesBetween(from: number, to: number): TimeEntry[]
+  saveEntry(input: EntryInput): number
+  deleteEntry(entryId: number): void
+}
+
+/** Errors travel as data, since Electron rewrites the message of errors thrown over IPC. */
+export type ApiResponse = { ok: true; value: unknown } | { ok: false; error: string }
+
+export type AsyncApi = {
+  [K in keyof Api]: (...args: Parameters<Api[K]>) => Promise<ReturnType<Api[K]>>
+}
