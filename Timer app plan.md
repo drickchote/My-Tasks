@@ -3,7 +3,6 @@
 Name: My Tasks
 Dec 24, 2026 · @Marcos Adriano Pereira dos Santos
 
-Remote repo: git@github.com:drickchote/My-Tasks.git
 
 A desktop app for planning how many hours to dedicate to each of 3 jobs and tracking how much time each one gets per day. Time is measured by timers on tasks and subtasks, and can be corrected when a timer is left running by mistake.
 
