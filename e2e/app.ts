@@ -7,8 +7,8 @@ export interface App {
   page: Page
   electron: ElectronApplication
   dataDir: string
-  /** Closes the app, runs `between` and opens it again with the same data. */
-  restart(between?: () => void): Promise<Page>
+  /** Kills the app, runs `between` and opens it again with the same data. */
+  crash(between?: () => void): Promise<Page>
 }
 
 /** The built app, without a visible window and with its own empty database. */
@@ -28,8 +28,10 @@ export const test = base.extend<{ app: App }>({
     const app: App = {
       ...(await launch()),
       dataDir,
-      restart: async (between) => {
-        await app.electron.close()
+      crash: async (between) => {
+        const closed = app.electron.waitForEvent('close')
+        app.electron.process().kill('SIGKILL')
+        await closed
         between?.()
         Object.assign(app, await launch())
         return app.page

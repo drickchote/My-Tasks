@@ -1,11 +1,12 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog } from 'electron'
+import { app, BrowserWindow, dialog, powerMonitor } from 'electron'
 import { startOfDay } from '../core/time'
 import { openDatabase } from './database'
 import { serveApi } from './ipc'
-import { breakReminder } from './reminders'
+import { awayReminder, breakReminder } from './reminders'
 import { Service } from './service'
+import { awayWatcher } from './watch'
 import { createWindow } from './window'
 
 let window: BrowserWindow | null = null
@@ -31,15 +32,25 @@ function start(): void {
   serveApi(service, (sender) => sender === window?.webContents)
   app.on('will-quit', () => db.close())
 
+  service.recover()
+  service.heartbeat()
+  const checkAway = awayWatcher(service, () => powerMonitor.getSystemIdleTime())
+  const remindAway = awayReminder(service, showWindow)
+  const remindBreak = breakReminder(service, showWindow)
+
   // The data on screen depends on the current day and week.
   let today = startOfDay(Date.now())
-  const remindBreak = breakReminder(service, showWindow)
   setInterval(() => {
+    checkAway()
+    remindAway()
     remindBreak()
     if (startOfDay(Date.now()) === today) return
     today = startOfDay(Date.now())
     notifyWindow()
   }, 5_000)
+  // Where the system announces sleep, this makes the time exact.
+  powerMonitor.on('suspend', checkAway)
+  powerMonitor.on('resume', checkAway)
 
   showWindow()
 }

@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { formatClock, formatDuration, MINUTE, startOfDay } from '../../../core/time'
+import { formatClock, formatDuration, MINUTE } from '../../../core/time'
 import type { EndReason, Task, TimeEntry } from '../../../core/types'
 import { api, errorMessage } from '../api'
 import { useApp } from '../context'
+import { formatDayTime, formatNear, fromInput, toInput } from '../dates'
 import { Field } from './fields'
 import { Icon } from './Icon'
 
@@ -11,25 +12,6 @@ const REASONS: Partial<Record<EndReason, string>> = {
   idle: 'ended when you went idle',
   sleep: 'ended when the computer slept',
   crash: 'ended when the app closed'
-}
-
-const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
-const day = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
-
-/** A timestamp in the format of `<input type="datetime-local">`. */
-function toInput(at: number): string {
-  const date = new Date(at)
-  const pad = (n: number): string => String(n).padStart(2, '0')
-  return (
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
-    `T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-  )
-}
-
-/** Keeps the original timestamp, milliseconds included, unless the user changed the field. */
-function fromInput(value: string, original: number | null): number | null {
-  if (value === '') return null
-  return original !== null && toInput(original) === value ? original : new Date(value).getTime()
 }
 
 export function SessionList({ task }: { task: Task }) {
@@ -49,12 +31,8 @@ export function SessionList({ task }: { task: Task }) {
     // A new snapshot means that something changed.
   }, [task.id, snapshot, attempt])
 
-  const describe = (e: TimeEntry): string => {
-    const start = `${day.format(e.startedAt)}, ${time.format(e.startedAt)}`
-    if (e.endedAt === null) return `${start} – now`
-    const sameDay = startOfDay(e.startedAt) === startOfDay(e.endedAt)
-    return `${start} – ${sameDay ? '' : `${day.format(e.endedAt)}, `}${time.format(e.endedAt)}`
-  }
+  const describe = (e: TimeEntry): string =>
+    `${formatDayTime(e.startedAt)} – ${e.endedAt === null ? 'now' : formatNear(e.endedAt, e.startedAt)}`
   const note = (e: TimeEntry): string =>
     [
       e.taskId !== task.id && snapshot.tasks.find((t) => t.id === e.taskId)?.name,

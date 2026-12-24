@@ -4,12 +4,14 @@ import { todayMs } from '../../core/totals'
 import type { Job } from '../../core/types'
 import type { Snapshot } from '../../shared/api'
 import { api, errorMessage } from './api'
+import { AwayDialog } from './components/AwayDialog'
 import { BreakBar } from './components/BreakBar'
 import { ConfirmDialog } from './components/Dialog'
 import { Icon } from './components/Icon'
 import { JobCards } from './components/JobCards'
 import { JobDialog } from './components/JobDialog'
 import { Report } from './components/Report'
+import { SettingsDialog } from './components/SettingsDialog'
 import { TaskList } from './components/TaskList'
 import { TaskPanel } from './components/TaskPanel'
 import { AppContext, useNow, type Confirmation, type Panel } from './context'
@@ -26,6 +28,7 @@ export function App() {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const [editedJob, setEditedJob] = useState<Job | 'new' | null>(null)
+  const [showSettings, setShowSettings] = useState(false)
   const [view, setView] = useState<'today' | 'report'>('today')
   const now = useNow()
 
@@ -133,6 +136,15 @@ export function App() {
             <Icon name="plus" /> New task
           </button>
         )}
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Settings"
+          title="Settings"
+          onClick={() => setShowSettings(true)}
+        >
+          <Icon name="settings" />
+        </button>
       </header>
       <div className="layout">
         <main>
@@ -168,6 +180,8 @@ export function App() {
       {confirmation && (
         <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
       )}
+      {showSettings && <SettingsDialog onClose={() => setShowSettings(false)} />}
+      {context.snapshot.away && <AwayDialog notice={context.snapshot.away} />}
       {toast && (
         <div
           className={`toast ${toast.isError ? 'is-error' : ''}`}

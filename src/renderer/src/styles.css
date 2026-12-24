@@ -862,6 +862,16 @@ dialog h2 {
   font-size: 18px;
 }
 
+.choices {
+  display: grid;
+  gap: 8px;
+}
+
+.away-sessions {
+  display: grid;
+  gap: 4px;
+}
+
 .toast {
   position: fixed;
   inset: auto auto 20px 50%;

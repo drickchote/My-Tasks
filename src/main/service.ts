@@ -1,4 +1,11 @@
 import type { DatabaseSync } from 'node:sqlite'
+import {
+  resolveAway,
+  sessionsWhileAway,
+  type Away,
+  type AwayChoice,
+  type AwayKind
+} from '../core/away'
 import { addDays, startOfWeek } from '../core/time'
 import {
   completeTask,
@@ -11,17 +18,30 @@ import {
   undoCompletion
 } from '../core/timer'
 import { RuleError, type Task, type TimeEntry } from '../core/types'
-import type { Api, CompleteResult, EntryInput, JobInput, Snapshot, TaskInput } from '../shared/api'
+import type {
+  Api,
+  AwayNotice,
+  CompleteResult,
+  EntryInput,
+  JobInput,
+  Settings,
+  Snapshot,
+  TaskInput
+} from '../shared/api'
 import { transaction } from './database'
 import { Store } from './store'
+import { AWAY_GRACE_MS } from './watch'
 import { validJob, validTask } from './validate'
 
 /** How long after a break the app still offers to resume the work before it. */
 const RESUME_WINDOW_MS = 24 * 60 * 60_000
 
+const DEFAULT_IDLE_MINUTES = 10
+
 /** Applies the rules to the database. Knows nothing about Electron, so tests can run it directly. */
 export class Service implements Api {
   private readonly store: Store
+  private away: Away | null = null
 
   constructor(
     private readonly db: DatabaseSync,
@@ -40,7 +60,9 @@ export class Service implements Api {
       links: this.store.links(),
       entries: this.store.entriesBetween(monday, addDays(monday, 7)),
       closedMs: this.store.closedMs(),
-      resumable: this.resumable(now)
+      resumable: this.resumable(now),
+      away: this.awayNotice(),
+      settings: { idleMinutes: this.idleMinutes() }
     }
   }
 
@@ -88,6 +110,25 @@ export class Service implements Api {
 
   dismissResume(): void {
     this.change(() => this.store.setSetting('resume_dismissed_at', String(this.now())))
+  }
+
+  resolveAway(choice: AwayChoice): void {
+    this.change(() => {
+      const { away } = this
+      if (away === null) return
+      const sessions = sessionsWhileAway(this.store.tasks(), this.store.openEntries(), away)
+      this.store.applyTransition(resolveAway(sessions, away, choice, this.now()))
+      this.away = null
+    })
+  }
+
+  saveSettings({ idleMinutes }: Settings): void {
+    this.change(() => {
+      if (!Number.isInteger(idleMinutes) || idleMinutes < 0 || idleMinutes > 24 * 60) {
+        throw new RuleError('Choose a number of minutes, or 0 to turn the notice off.')
+      }
+      this.store.setSetting('idle_minutes', String(idleMinutes))
+    })
   }
 
   saveJob(input: JobInput): number {
@@ -227,6 +268,46 @@ export class Service implements Api {
     this.change(() => this.store.deleteEntry(entryId))
   }
 
+  idleMinutes(): number {
+    return Number(this.store.setting('idle_minutes') ?? DEFAULT_IDLE_MINUTES)
+  }
+
+  /** The unattended timers waiting for an answer, if any are still running. */
+  awayNotice(): AwayNotice | null {
+    if (this.away === null) return null
+    const open = this.store.openEntries()
+    const sessions = sessionsWhileAway(this.store.tasks(), open, this.away)
+    if (sessions.length === 0) {
+      this.away = null
+      return null
+    }
+    return {
+      ...this.away,
+      sessions: sessions.map(({ taskId, startedAt }) => ({ taskId, startedAt }))
+    }
+  }
+
+  /** While a notice waits for an answer, later ones are part of the same absence. */
+  reportAway(kind: AwayKind, since: number): void {
+    if (this.awayNotice() !== null) return
+    this.away = { kind, since }
+    if (this.awayNotice() !== null) this.onChange()
+  }
+
+  /**
+   * Records that the app is running, so that the next start knows when it stopped. A notice without
+   * an answer holds it back, and is therefore asked again after a restart.
+   */
+  heartbeat(): void {
+    this.store.setSetting('last_seen_at', String(this.away?.since ?? this.now()))
+  }
+
+  /** Asks about sessions left open by the previous run. Call it before the first heartbeat. */
+  recover(): void {
+    const lastSeen = Number(this.store.setting('last_seen_at') ?? 0)
+    if (lastSeen > 0 && this.now() - lastSeen > AWAY_GRACE_MS) this.reportAway('crash', lastSeen)
+  }
+
   currentBreak(): { task: Task; entry: TimeEntry } | null {
     const tasks = this.store.tasks()
     for (const entry of this.store.openEntries()) {
@@ -254,7 +335,11 @@ export class Service implements Api {
 
   /** Runs a change in full or not at all, then reports it. */
   private change<T>(run: () => T): T {
-    const result = transaction(this.db, run)
+    const result = transaction(this.db, () => {
+      const value = run()
+      this.heartbeat()
+      return value
+    })
     this.onChange()
     return result
   }

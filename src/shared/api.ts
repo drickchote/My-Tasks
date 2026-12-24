@@ -1,3 +1,4 @@
+import type { Away, AwayChoice } from '../core/away'
 import type { Job, Task, TaskLink, TaskType, TimeEntry } from '../core/types'
 
 /** Everything the main screen needs. Sent again after every change. */
@@ -11,6 +12,18 @@ export interface Snapshot {
   closedMs: Record<number, number>
   /** Tasks interrupted by the latest break that can still be resumed. */
   resumable: number[]
+  /** Set while the user has to say what to do with timers that ran unattended. */
+  away: AwayNotice | null
+  settings: Settings
+}
+
+export interface AwayNotice extends Away {
+  sessions: { taskId: number; startedAt: number }[]
+}
+
+export interface Settings {
+  /** Minutes without activity before the app asks about running timers. Zero turns it off. */
+  idleMinutes: number
 }
 
 /** A null id creates a new record. */
@@ -53,6 +66,8 @@ export interface Api {
   undoCompletion(taskId: number): void
   resumeAfterBreak(): void
   dismissResume(): void
+  resolveAway(choice: AwayChoice): void
+  saveSettings(settings: Settings): void
   saveJob(input: JobInput): number
   deleteJob(jobId: number): void
   saveTask(input: TaskInput): number
@@ -81,6 +96,8 @@ const METHODS: Record<keyof Api, true> = {
   undoCompletion: true,
   resumeAfterBreak: true,
   dismissResume: true,
+  resolveAway: true,
+  saveSettings: true,
   saveJob: true,
   deleteJob: true,
   saveTask: true,

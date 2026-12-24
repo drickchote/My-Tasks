@@ -163,7 +163,9 @@ export function TaskRow({ task, expanded, onToggle }: TaskRowProps) {
             of {formatDuration(task.expectedMinutes * MINUTE)}
           </span>
         )}
-        <span className="secondary today">{today >= MINUTE && `${formatDuration(today)} today`}</span>
+        <span className="secondary today">
+          {today >= MINUTE && `${formatDuration(today)} today`}
+        </span>
       </span>
       <TimerButton task={task} />
     </div>

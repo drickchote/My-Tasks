@@ -60,9 +60,9 @@ test('adds, corrects and deletes a session', async ({ app: { page } }) => {
   await expect(panel.locator('.big-clock')).toHaveText('0:00:00')
 })
 
-test('keeps everything after a restart', async ({ app }) => {
+test('keeps everything after a crash', async ({ app }) => {
   await createJob(app.page, 'Acme')
   await createTask(app.page, 'Write docs')
-  const page = await app.restart()
+  const page = await app.crash()
   await expect(page.getByRole('button', { name: 'Write docs', exact: true })).toBeVisible()
 })
