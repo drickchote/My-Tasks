@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "private": true,
   "description": "Plan hours per job and track them with timers on tasks and subtasks.",
+  "homepage": "https://github.com/drickchote/My-Tasks",
+  "desktopName": "io.github.drickchote.MyTasks.desktop",
   "main": "out/main/index.js",
   "type": "module",
   "engines": {
@@ -16,7 +18,8 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:e2e": "electron-vite build && playwright test"
+    "test:e2e": "electron-vite build && playwright test",
+    "dist": "electron-vite build && electron-builder --linux"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

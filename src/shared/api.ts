@@ -24,6 +24,8 @@ export interface AwayNotice extends Away {
 export interface Settings {
   /** Minutes without activity before the app asks about running timers. Zero turns it off. */
   idleMinutes: number
+  /** Pauses and resumes from any app, in Electron's accelerator format. Empty for none. */
+  shortcut: string
 }
 
 /** A null id creates a new record. */
@@ -79,13 +81,15 @@ export interface Api {
   entriesBetween(from: number, to: number): TimeEntry[]
   saveEntry(input: EntryInput): number
   deleteEntry(entryId: number): void
+  /** Exports the sessions that touch an interval, or all of them. False when canceled. */
+  exportCsv(from: number | null, to: number | null): Promise<boolean>
 }
 
 /** Errors travel as data, since Electron rewrites the message of errors thrown over IPC. */
 export type ApiResponse = { ok: true; value: unknown } | { ok: false; error: string }
 
 export type AsyncApi = {
-  [K in keyof Api]: (...args: Parameters<Api[K]>) => Promise<ReturnType<Api[K]>>
+  [K in keyof Api]: (...args: Parameters<Api[K]>) => Promise<Awaited<ReturnType<Api[K]>>>
 }
 
 const METHODS: Record<keyof Api, true> = {
@@ -106,7 +110,8 @@ const METHODS: Record<keyof Api, true> = {
   listEntries: true,
   entriesBetween: true,
   saveEntry: true,
-  deleteEntry: true
+  deleteEntry: true,
+  exportCsv: true
 }
 
 /** The only methods the interface may call. */

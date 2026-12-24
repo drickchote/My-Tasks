@@ -18,7 +18,12 @@ export const test = base.extend<{ app: App }>({
     const launch = async (): Promise<Pick<App, 'electron' | 'page'>> => {
       const electron = await _electron.launch({
         args: ['--ozone-platform=headless', '.'],
-        env: { ...process.env, MYTASKS_DATA_DIR: dataDir } as Record<string, string>
+        env: {
+          ...process.env,
+          MYTASKS_DATA_DIR: dataDir,
+          // Keeps notifications and the tray icon off the real desktop.
+          DBUS_SESSION_BUS_ADDRESS: 'disabled:'
+        } as Record<string, string>
       })
       const page = await electron.firstWindow()
       // The headless screen is smaller than the app's default window.

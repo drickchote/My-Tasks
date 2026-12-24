@@ -6,11 +6,15 @@ import {
   type AwayChoice,
   type AwayKind
 } from '../core/away'
-import { addDays, startOfWeek } from '../core/time'
+import { sessionsCsv } from '../core/csv'
+import { addDays, formatDuration, startOfWeek } from '../core/time'
+import { totalMs } from '../core/totals'
 import {
   completeTask,
   familyId,
   findTask,
+  lastActiveTasks,
+  pauseAll,
   pauseTask,
   resumableTasks,
   sortTasks,
@@ -37,9 +41,30 @@ import { validJob, validTask } from './validate'
 const RESUME_WINDOW_MS = 24 * 60 * 60_000
 
 const DEFAULT_IDLE_MINUTES = 10
+const DEFAULT_SHORTCUT = 'CommandOrControl+Alt+P'
+const RECENT_TASKS = 6
+
+/** How far back the shortcut looks for the last task. */
+const RESUME_LAST_WINDOW_MS = 7 * 24 * 60 * 60_000
+
+export interface TrayTask {
+  id: number
+  name: string
+}
+
+export interface TrayState {
+  /** Name and time of each running task. */
+  running: string[]
+  /** What resuming would start. */
+  next: string[]
+  recent: TrayTask[]
+  breaks: TrayTask[]
+  /** There are unattended timers to ask about first. */
+  needsAnswer: boolean
+}
 
 /** Applies the rules to the database. Knows nothing about Electron, so tests can run it directly. */
-export class Service implements Api {
+export class Service implements Omit<Api, 'exportCsv'> {
   private readonly store: Store
   private away: Away | null = null
 
@@ -62,7 +87,7 @@ export class Service implements Api {
       closedMs: this.store.closedMs(),
       resumable: this.resumable(now),
       away: this.awayNotice(),
-      settings: { idleMinutes: this.idleMinutes() }
+      settings: this.settings()
     }
   }
 
@@ -122,12 +147,13 @@ export class Service implements Api {
     })
   }
 
-  saveSettings({ idleMinutes }: Settings): void {
+  saveSettings({ idleMinutes, shortcut }: Settings): void {
     this.change(() => {
       if (!Number.isInteger(idleMinutes) || idleMinutes < 0 || idleMinutes > 24 * 60) {
         throw new RuleError('Choose a number of minutes, or 0 to turn the notice off.')
       }
       this.store.setSetting('idle_minutes', String(idleMinutes))
+      this.store.setSetting('shortcut', shortcut)
     })
   }
 
@@ -268,6 +294,69 @@ export class Service implements Api {
     this.change(() => this.store.deleteEntry(entryId))
   }
 
+  settings(): Settings {
+    return {
+      idleMinutes: this.idleMinutes(),
+      shortcut: this.store.setting('shortcut') ?? DEFAULT_SHORTCUT
+    }
+  }
+
+  csv(from: number | null, to: number | null): string {
+    const entries = this.store.entriesBetween(from ?? 0, to ?? Number.MAX_SAFE_INTEGER)
+    return sessionsCsv(this.store.jobs(), this.store.tasks(), entries)
+  }
+
+  /**
+   * Pauses whatever is running or, when nothing is, resumes what was running last. During a break,
+   * goes back to the work it interrupted.
+   */
+  toggleTimers(): { action: 'paused' | 'started' | 'nothing'; tasks: string[] } {
+    return this.change(() => {
+      const now = this.now()
+      const tasks = this.store.tasks()
+      const names = (ids: number[]): string[] => ids.map((id) => findTask(tasks, id).name)
+      const open = this.store.openEntries()
+      const next = this.nextTasks(now)
+      if (open.length > 0 && (this.currentBreak() === null || next.length === 0)) {
+        this.store.applyTransition(pauseAll(open, now))
+        return { action: 'paused', tasks: names(open.map((e) => e.taskId)) }
+      }
+      for (const taskId of next) this.start(taskId, now)
+      return { action: next.length > 0 ? 'started' : 'nothing', tasks: names(next) }
+    })
+  }
+
+  /** What the tray menu shows. Durations have no seconds, so it changes once a minute. */
+  trayState(): TrayState {
+    const now = this.now()
+    const tasks = this.store.tasks()
+    const open = this.store.openEntries()
+    const closedMs = this.store.closedMs()
+    const named = (ids: number[]): TrayTask[] =>
+      ids.map((id) => ({ id, name: findTask(tasks, id).name }))
+    const canStart = (task: Task): boolean =>
+      task.type === 'work' &&
+      task.completedAt === null &&
+      (task.parentId === null || findTask(tasks, task.parentId).completedAt === null) &&
+      !open.some((e) => e.taskId === task.id)
+    const recent = this.store
+      .recentTaskIds()
+      .filter((id) => canStart(findTask(tasks, id)))
+      .slice(0, RECENT_TASKS)
+    return {
+      running: open.map((e) => {
+        const task = findTask(tasks, e.taskId)
+        const ms =
+          task.type === 'break' ? now - e.startedAt : totalMs(task, tasks, closedMs, open, now)
+        return `${task.name} · ${formatDuration(ms)}`
+      }),
+      next: named(this.nextTasks(now)).map((t) => t.name),
+      recent: named(recent),
+      breaks: named(tasks.filter((t) => t.type === 'break').map((t) => t.id)),
+      needsAnswer: this.awayNotice() !== null
+    }
+  }
+
   idleMinutes(): number {
     return Number(this.store.setting('idle_minutes') ?? DEFAULT_IDLE_MINUTES)
   }
@@ -319,6 +408,15 @@ export class Service implements Api {
 
   private start(taskId: number, now: number): void {
     this.store.applyTransition(startTask(this.store.tasks(), this.store.openEntries(), taskId, now))
+  }
+
+  private nextTasks(now: number): number[] {
+    const interrupted = this.resumable(now)
+    if (interrupted.length > 0) return interrupted
+    return lastActiveTasks(
+      this.store.tasks(),
+      this.store.entriesBetween(now - RESUME_LAST_WINDOW_MS, now + 1)
+    )
   }
 
   private resumable(now: number): number[] {

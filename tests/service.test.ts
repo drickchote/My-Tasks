@@ -135,6 +135,54 @@ describe('breaks', () => {
   })
 })
 
+describe('controls outside the window', () => {
+  it('pauses what is running and resumes it', () => {
+    const a = add({ simultaneous: true, name: 'A' })
+    const b = add({ simultaneous: true, name: 'B' })
+    service.startTask(a)
+    service.startTask(b)
+    now += HOUR
+    expect(service.toggleTimers()).toEqual({ action: 'paused', tasks: ['A', 'B'] })
+    expect(running()).toEqual([])
+    now += HOUR
+    expect(service.toggleTimers()).toEqual({ action: 'started', tasks: ['A', 'B'] })
+    expect(running()).toEqual([a, b])
+  })
+
+  it('goes back to work during a break', () => {
+    const a = add({ name: 'A' })
+    service.startTask(a)
+    now += HOUR
+    service.startTask(breakId())
+    now += MIN
+    expect(service.toggleTimers()).toEqual({ action: 'started', tasks: ['A'] })
+    expect(running()).toEqual([a])
+  })
+
+  it('does not resume what was completed', () => {
+    service.startTask(add())
+    now += HOUR
+    const [task] = running()
+    service.completeTask(task)
+    expect(service.toggleTimers()).toEqual({ action: 'nothing', tasks: [] })
+  })
+
+  it('describes the timers for the tray', () => {
+    const a = add({ name: 'A' })
+    const sub = add({ name: 'Sub', parentId: a })
+    const idle = add({ name: 'Never timed' })
+    service.startTask(a)
+    now += HOUR
+    service.startTask(sub)
+    now += 5 * MIN
+    const state = service.trayState()
+    expect(state.running).toEqual(['Sub · 5min'])
+    expect(state.recent).toEqual([{ id: a, name: 'A' }])
+    expect(state.recent).not.toContainEqual({ id: idle, name: 'Never timed' })
+    expect(state.breaks.map((t) => t.name)).toEqual(['Short break', 'Lunch'])
+  })
+})
+
 describe('correcting sessions', () => {
   it('moves the end of a forgotten timer', () => {
     const a = add()

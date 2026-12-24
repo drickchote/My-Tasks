@@ -159,6 +159,14 @@ export class Store {
       .map(toEntry)
   }
 
+  /** Tasks that have been timed, the latest one first. */
+  recentTaskIds(): number[] {
+    return this.db
+      .prepare('SELECT task_id FROM time_entries GROUP BY task_id ORDER BY MAX(started_at) DESC')
+      .all()
+      .map((r) => r.task_id as number)
+  }
+
   entry(id: number): TimeEntry | undefined {
     const row = this.db.prepare('SELECT * FROM time_entries WHERE id = ?').get(id)
     return row && toEntry(row)

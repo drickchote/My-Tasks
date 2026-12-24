@@ -81,7 +81,7 @@ describe('noticing', () => {
     idle = 700
     now += MIN
     service.startTask(b)
-    service.saveSettings({ idleMinutes: 0 })
+    service.saveSettings({ idleMinutes: 0, shortcut: '' })
     wait(20 * MIN)
     expect(service.awayNotice()).toBeNull()
   })

@@ -63,6 +63,16 @@ export function Report() {
             This week
           </button>
         )}
+        <button
+          type="button"
+          className="push"
+          onClick={() => void attempt(() => api.exportCsv(monday, addDays(monday, 7)))}
+        >
+          Export week
+        </button>
+        <button type="button" onClick={() => void attempt(() => api.exportCsv(null, null))}>
+          Export all
+        </button>
       </header>
       <div className="report-scroll">
         <table>

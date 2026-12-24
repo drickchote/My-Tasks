@@ -85,6 +85,19 @@ export function pauseAll(open: TimeEntry[], now: number): Transition {
   return { end: endAll(open, now, 'paused'), start: [] }
 }
 
+/** The tasks that were running when work last stopped, without those that can't start again. */
+export function lastActiveTasks(tasks: Task[], entries: TimeEntry[]): number[] {
+  const canStart = (id: number): boolean => {
+    const task = tasks.find((t) => t.id === id)
+    if (task === undefined || task.type === 'break' || task.completedAt !== null) return false
+    const parent = tasks.find((t) => t.id === task.parentId)
+    return parent === undefined || parent.completedAt === null
+  }
+  const ended = entries.filter((e) => e.endedAt !== null && canStart(e.taskId))
+  const lastEnd = Math.max(...ended.map((e) => e.endedAt!))
+  return [...new Set(ended.filter((e) => e.endedAt === lastEnd).map((e) => e.taskId))]
+}
+
 export type Completion =
   | { status: 'needs-confirmation'; openSubtasks: Task[] }
   | { status: 'done'; transition: Transition; completedIds: number[] }
