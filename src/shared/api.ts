@@ -73,6 +73,7 @@ export interface Api {
   saveJob(input: JobInput): number
   deleteJob(jobId: number): void
   saveTask(input: TaskInput): number
+  saveNotes(taskId: number, notes: string): void
   deleteTask(taskId: number): void
   moveTask(taskId: number, direction: 'up' | 'down'): void
   /** Sessions of a task and its subtasks, latest first. */
@@ -105,6 +106,7 @@ const METHODS: Record<keyof Api, true> = {
   saveJob: true,
   deleteJob: true,
   saveTask: true,
+  saveNotes: true,
   deleteTask: true,
   moveTask: true,
   listEntries: true,

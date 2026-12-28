@@ -137,6 +137,11 @@ export function TaskRow({ task, expanded, onToggle }: TaskRowProps) {
           <Icon name="parallel" />
         </span>
       )}
+      {task.notes !== '' && (
+        <span className="badge" role="img" aria-label="Has notes" title={task.notes}>
+          <Icon name="note" />
+        </span>
+      )}
       {links.map((link) => (
         <a
           key={link.id}

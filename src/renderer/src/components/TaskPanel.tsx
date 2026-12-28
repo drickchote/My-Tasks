@@ -10,6 +10,7 @@ import { jobStyle } from '../colors'
 import { useApp } from '../context'
 import { GoalProgressView } from './GoalMeter'
 import { Icon } from './Icon'
+import { Notes } from './Notes'
 import { SessionList } from './SessionList'
 import { TaskForm, toInput } from './TaskForm'
 import { TaskRow } from './TaskList'
@@ -136,6 +137,7 @@ function TaskDetails({ task }: { task: Task }) {
           )}
         </div>
       </div>
+      {task.type === 'work' && <Notes task={task} />}
       {job && (task.dailyGoalMin !== null || task.weeklyGoalMin !== null) && (
         <section className="panel-section">
           <h3>Goals</h3>

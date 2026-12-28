@@ -66,3 +66,33 @@ test('keeps everything after a crash', async ({ app }) => {
   const page = await app.crash()
   await expect(page.getByRole('button', { name: 'Write docs', exact: true })).toBeVisible()
 })
+
+test('keeps notes with clickable links', async ({ app: { page, electron } }) => {
+  await electron.evaluate(({ shell }) => {
+    const opened: string[] = []
+    Object.assign(globalThis, { opened })
+    shell.openExternal = async (url) => void opened.push(url)
+  })
+  await createJob(page, 'Acme')
+  await createTask(page, 'Write docs')
+  const panel = page.getByRole('complementary')
+  await page.getByRole('main').getByRole('checkbox', { name: 'Complete Write docs' }).click()
+
+  await panel.getByRole('button', { name: 'Add notes' }).click()
+  await panel
+    .getByRole('textbox', { name: 'Notes' })
+    .fill('Sent for review:\nhttps://example.com/1')
+  await panel.getByRole('button', { name: 'Save notes' }).click()
+  await expect(panel.locator('.notes')).toHaveText('Sent for review:\nhttps://example.com/1')
+  await expect(page.getByRole('main').getByRole('img', { name: 'Has notes' })).toBeVisible()
+
+  await panel.getByRole('link', { name: 'https://example.com/1' }).click()
+  await expect
+    .poll(() => electron.evaluate(() => (globalThis as unknown as { opened: string[] }).opened))
+    .toEqual(['https://example.com/1'])
+
+  await panel.getByRole('button', { name: 'Edit notes' }).click()
+  await panel.getByRole('textbox', { name: 'Notes' }).fill('Something else')
+  await panel.getByRole('button', { name: 'Cancel' }).click()
+  await expect(panel.locator('.notes')).toContainText('Sent for review')
+})
