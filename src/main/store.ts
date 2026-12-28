@@ -25,6 +25,7 @@ const toTask = (r: Row): Task => ({
   weeklyGoalMin: r.weekly_goal_min as number | null,
   simultaneous: r.simultaneous === 1,
   completedAt: r.completed_at as number | null,
+  notes: r.notes as string,
   position: r.position as number
 })
 
@@ -66,7 +67,7 @@ export class Store {
     return this.db.prepare('SELECT * FROM tasks ORDER BY position, id').all().map(toTask)
   }
 
-  insertTask(task: Omit<Task, 'id' | 'position' | 'completedAt'>): number {
+  insertTask(task: Omit<Task, 'id' | 'position' | 'completedAt' | 'notes'>): number {
     const sql = `INSERT INTO tasks (job_id, parent_id, type, name, expected_minutes, daily_goal_min,
         weekly_goal_min, simultaneous, position)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM tasks))`
@@ -100,6 +101,10 @@ export class Store {
         task.id
       )
     this.db.prepare('UPDATE tasks SET job_id = ? WHERE parent_id = ?').run(task.jobId, task.id)
+  }
+
+  setNotes(id: number, notes: string): void {
+    this.db.prepare('UPDATE tasks SET notes = ? WHERE id = ?').run(notes, id)
   }
 
   setCompleted(ids: number[], completedAt: number | null): void {

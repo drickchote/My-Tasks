@@ -28,6 +28,7 @@ export const task = (id: number, fields: Partial<Task> = {}): Task => ({
   weeklyGoalMin: null,
   simultaneous: false,
   completedAt: null,
+  notes: '',
   position: id,
   ...fields
 })

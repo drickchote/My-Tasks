@@ -57,7 +57,8 @@ const MIGRATIONS = [
 
   INSERT INTO tasks (type, name, expected_minutes, position)
   VALUES ('break', 'Short break', 10, 1), ('break', 'Lunch', 60, 2);
-  `
+  `,
+  `ALTER TABLE tasks ADD COLUMN notes TEXT NOT NULL DEFAULT ''`
 ]
 
 export function openDatabase(path: string): DatabaseSync {

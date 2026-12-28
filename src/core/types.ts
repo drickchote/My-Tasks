@@ -28,6 +28,8 @@ export interface Task extends Goals {
   /** Ignored on subtasks, which inherit it from their parent. */
   simultaneous: boolean
   completedAt: number | null
+  /** Free text. Empty when there are none. */
+  notes: string
   position: number
 }
 

@@ -5,6 +5,7 @@ one gets. Timers run on tasks and subtasks, and every session can be corrected a
 
 - **Timers:** starting a task stops the others, unless both are marked as simultaneous.
 - **Goals:** daily and weekly, per job or task, with the pace needed when you fall behind.
+- **Notes and links:** keep text and web addresses with each task, even after completing it.
 - **Breaks:** stop everything and offer to resume it afterwards.
 - **Report:** planned and actual hours per job, by day and week, with CSV export.
 - **Forgotten timers:** the app asks what to do with the time when you go idle, the computer sleeps

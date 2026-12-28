@@ -207,6 +207,14 @@ export class Service implements Omit<Api, 'exportCsv'> {
     })
   }
 
+  /** Kept apart from the other fields so that saving one never overwrites the other. */
+  saveNotes(taskId: number, notes: string): void {
+    this.change(() => {
+      findTask(this.store.tasks(), taskId)
+      this.store.setNotes(taskId, notes.trim())
+    })
+  }
+
   deleteTask(taskId: number): void {
     this.change(() => this.store.deleteTask(taskId))
   }

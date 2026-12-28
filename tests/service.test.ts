@@ -266,6 +266,21 @@ describe('jobs and tasks', () => {
     expect(() => add({ links: [{ url: 'javascript:alert(1)', title: '' }] })).toThrow('web address')
   })
 
+  it('keeps notes when the task is edited or completed', () => {
+    const a = add()
+    const notes = (): string => service.getSnapshot().tasks.find((t) => t.id === a)!.notes
+    expect(notes()).toBe('')
+    service.saveNotes(a, '  First line\nhttps://example.com/1\n')
+    service.saveTask(taskInput({ id: a, name: 'Renamed' }))
+    service.completeTask(a)
+    expect(notes()).toBe('First line\nhttps://example.com/1')
+    service.saveNotes(a, 'Added afterwards')
+    expect(notes()).toBe('Added afterwards')
+    service.saveNotes(a, ' ')
+    expect(notes()).toBe('')
+    expect(() => service.saveNotes(99, 'x')).toThrow()
+  })
+
   it('validates names, goals and weekdays', () => {
     expect(() => service.saveJob(jobInput({ name: ' ' }))).toThrow('name')
     expect(() => service.saveJob(jobInput({ weekdays: [] }))).toThrow('workday')
@@ -289,6 +304,23 @@ describe('storage', () => {
     expect(() => service.saveTask(taskInput({ id: a, name: '' }))).toThrow()
     expect(changes).toBe(0)
     expect(service.getSnapshot().tasks.find((t) => t.id === a)?.name).toBe('Write docs')
+  })
+
+  it('adds notes to a database from before they existed', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mytasks-'))
+    try {
+      const old = openDatabase(join(dir, 'test.db'))
+      new Service(old).saveJob(jobInput({ name: 'Kept' }))
+      old.exec('ALTER TABLE tasks DROP COLUMN notes; PRAGMA user_version = 1')
+      old.close()
+      const upgraded = openDatabase(join(dir, 'test.db'))
+      const { jobs, tasks } = new Service(upgraded).getSnapshot()
+      upgraded.close()
+      expect(jobs.map((j) => j.name)).toEqual(['Kept'])
+      expect(tasks.map((t) => t.notes)).toEqual(['', ''])
+    } finally {
+      rmSync(dir, { recursive: true })
+    }
   })
 
   it('keeps data between runs', () => {

@@ -14,7 +14,7 @@ interface TaskFormProps {
 }
 
 export function toInput(task: Task, links: TaskInput['links']): TaskInput {
-  const { completedAt: _completedAt, position: _position, ...fields } = task
+  const { completedAt: _completedAt, notes: _notes, position: _position, ...fields } = task
   return { ...fields, links }
 }
 

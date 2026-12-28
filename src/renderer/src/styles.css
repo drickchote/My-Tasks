@@ -118,7 +118,8 @@ ul {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -192,13 +193,23 @@ button.danger.solid {
 }
 
 input:not([type='checkbox'], [type='radio']),
-select {
+select,
+textarea {
   width: 100%;
   min-height: 34px;
   padding: 4px 10px;
   border: 1px solid var(--control-line);
   border-radius: 6px;
   background: var(--surface);
+}
+
+textarea {
+  display: block;
+  field-sizing: content;
+  min-height: 88px;
+  max-height: 50vh;
+  padding-block: 7px;
+  resize: vertical;
 }
 
 input[type='checkbox'] {
@@ -785,6 +796,16 @@ a.badge:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.notes {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notes a {
+  color: var(--focus);
 }
 
 .panel .toggle-space,
